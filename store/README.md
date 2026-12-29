@@ -7,16 +7,24 @@
 | 파일 | 쓰는 곳 |
 |---|---|
 | `MultitudeLLM-Extension-<버전>.zip` (GitHub Releases) | **Package** › 업로드 (zip 맨 위에 `manifest.json`이 있어야 함 — 릴리스 zip이 이미 그렇게 되어 있음) |
-| `screenshots/*.png` (1280×800) | **Store listing** › Screenshots (1~5장) |
+| `screenshots/ko/*.png` · `screenshots/en/*.png` (1280×800, 5장씩) | **Store listing** › Screenshots — 언어를 한국어 · English로 바꿔 가며 각각 올림 |
 | `promo-tile-440x280.png` | **Store listing** › Small promo tile |
 | `../extension/icons/icon-128.png` | **Store listing** › Store icon (128×128) |
 | `../PRIVACY.md`의 GitHub 주소 | **Privacy** › Privacy policy URL |
 
-그림 다시 만들기:
+그림 다시 만들기 (실제 크롬에 확장을 설치해 찍음):
 
 ```bash
-npm run screenshots -- --store 02-ask-all 13-analysis 04-compare 11-patch-preview 73-roadmap-card
+node scripts/screenshots/store-chrome.js ko
 ```
+```bash
+node scripts/screenshots/store-chrome.js en
+```
+
+> 패널 안은 로그인하지 않은 실제 AI 사이트입니다. 비교 · 분석 · 수정안 장면의 답변과 demo-app은 예시 글입니다. 찍은 뒤 사이트 배너 · 쿠키 창이 가리지 않는지 확인하세요.
+
+홍보 타일:
+
 ```bash
 npx electron scripts/store-tile.js
 ```

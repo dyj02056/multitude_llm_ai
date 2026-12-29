@@ -13,12 +13,10 @@ const { chatPage } = S;
 const { SERVICES } = require('../../src/shared/services');
 
 const ROOT = path.join(__dirname, '..', '..');
-// --store: 크롬 웹 스토어용 1280×800 스크린샷을 store/screenshots에 (문서용 docs/screenshots는 그대로)
-//   npm run screenshots -- --store 02-ask-all 13-analysis 11-patch-preview 19-local-llm 24-side-panel
-const STORE = process.argv.includes('--store');
+// 크롬 웹 스토어용 그림은 store-chrome.js가 실제 크롬에서 찍는다 (이 도구는 Windows 앱 화면이라 스토어에 쓰지 않음)
 // MLA_SHOT_LANG=en: 영어 화면으로 찍는다 (v0.30.0, preload-app.js · preload-side.js가 읽음). 보통 MLA_SHOT_OUT과 같이 쓴다.
 // MLA_SHOT_OUT=폴더: 다른 곳에 저장 (화면 코드를 고친 뒤 docs 그림을 바꾸지 않고 장면만 띄워 볼 때, v0.24.0)
-const OUT = process.env.MLA_SHOT_OUT || path.join(ROOT, ...(STORE ? ['store', 'screenshots'] : ['docs', 'screenshots']));
+const OUT = process.env.MLA_SHOT_OUT || path.join(ROOT, 'docs', 'screenshots');
 
 // 앱 화면: 1400×860, 사이드탭: 420×860 (크롬 사이드 패널 폭)
 const SCENES = [
@@ -168,8 +166,8 @@ app.whenReady().then(async () => {
   for (const scene of SCENES.filter((s) => !only.length || only.includes(s.name))) {
     const win = new BrowserWindow({
       // MLA_SHOT_W=960: 앱 장면을 좁은 창(앱의 가장 작은 폭)으로 찍어 넘침을 본다 (v0.39.0). 사이드탭 장면은 자기 폭 그대로
-      width: STORE ? 1280 : scene.width || Number(process.env.MLA_SHOT_W) || 1400,
-      height: STORE ? 800 : scene.height || 860,
+      width: scene.width || Number(process.env.MLA_SHOT_W) || 1400,
+      height: scene.height || 860,
       show: false,
       useContentSize: true,
       backgroundColor: '#161616',
