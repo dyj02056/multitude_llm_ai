@@ -141,7 +141,7 @@ test('기록장: 태그 · 별표 · 줄기 · 종류 · 프로젝트 — 검사
 test('기록 2000개 + 거르기 + 글 찾기가 빠르다', () => {
   const recs = Array.from({ length: 2000 }, (_, i) => ({
     id: `r${i}`,
-    at: NOW - i * 3600e3,
+    at: Date.now() - i * 3600e3, // "최근 30일"은 실제 오늘 기준이라 고정 날짜(NOW)를 쓰면 시간이 지나 깨진다
     question: `질문 ${i} ${'내용 '.repeat(20)}`,
     targets: ['a', 'b', 'c', 'd'],
     files: [],
