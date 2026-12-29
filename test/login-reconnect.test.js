@@ -7,6 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { SERVICES, servicesForCookieDomains } = require('../src/shared/services');
 const { pageNeedsConsent } = require('../src/shared/page');
 const i18n = require('../src/shared/i18n');
@@ -116,4 +117,154 @@ test('새 안내 글: 두 언어 모두 있고, "↻를 누르세요" 안내는 
   assert.equal(i18n.pageError({ ok: false, error: 'x', code: 'logged-out' }).error, i18n.t('page.err.logged-out'));
   i18n.setLang('ko');
   assert.match(i18n.t('ext.side.loginTabTitle'), /저절로 다시 연결/);
+});
+
+// ---------- 패널 안에서 로그인 화면이 막힐 때 (v0.46.1) ----------
+// extension/host-panels.js를 가짜 화면(document · chrome · MLA)에서 실제로 돌려 본다.
+const LOGIN_MS = 10;
+const HELLO_MS = 60;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BLOCKED_KO = '이 화면은 패널 안에서 열 수 없습니다 — 로그인하려면 "로그인 탭"을 누르세요 (돌아가려면 ↻)';
+
+function loadPanels(t) {
+  const sent = [];
+  const onMessage = [];
+  const page = { respond: async () => false, iframe: null };
+  const X = {
+    LOGIN_CHECK_MS: LOGIN_MS,
+    HELLO_TIMEOUT_MS: HELLO_MS,
+    tabId: 1,
+    panels: new Map(),
+    barIds: new Map(),
+    rounds: { resetPanel() {} },
+    framesEl: { append() {} },
+    sendPanel: (id, patch) => sent.push({ id, ...patch }),
+    log() {},
+    probePanel() {},
+  };
+  const context = {
+    MLA: { extHost: X, services: require('../src/shared/services'), i18n },
+    chrome: {
+      runtime: { id: 'ext', onMessage: { addListener: (fn) => onMessage.push(fn) } },
+      tabs: { sendMessage: (tabId, msg, opts) => page.respond(msg, opts) },
+      browsingData: { removeServiceWorkers: async () => {} },
+    },
+    document: {
+      createElement: () => {
+        const listeners = {};
+        page.iframe = { dataset: {}, addEventListener: (type, fn) => (listeners[type] = fn), remove() {}, load: () => listeners.load() };
+        return page.iframe;
+      },
+      addEventListener() {},
+    },
+    crypto: { randomUUID: () => 'page-id' },
+    setInterval: () => 0, // 실제 타이머를 남기지 않는다
+    setTimeout,
+    clearTimeout,
+    URL,
+    console,
+  };
+  vm.runInNewContext(read('extension/host-panels.js'), context);
+  const hello = (frameId) => {
+    for (const fn of onMessage) fn({ type: 'mla:hello' }, { id: 'ext', tab: { id: 1 }, frameId, url: 'https://chatgpt.com/' });
+  };
+  t.after(() => {
+    for (const id of [...X.panels.keys()]) X.closePanel(id);
+    i18n.setLang('ko');
+  });
+  i18n.setLang('ko');
+  return { X, sent, page, hello };
+}
+
+/** 패널을 열고 연결까지 마친 뒤, 지금까지의 전송 기록을 비운다. */
+async function connected(t) {
+  const h = loadPanels(t);
+  h.X.openPanel(h.X.svcOf('chatgpt'));
+  h.hello(7);
+  h.page.iframe.load();
+  await sleep(LOGIN_MS * 3);
+  h.sent.length = 0;
+  return h;
+}
+
+const panelOf = (h) => h.X.panels.get('chatgpt');
+const guidance = (h) => h.sent.filter((m) => m.error !== undefined || m.login === 'needs-login');
+const gone = async () => {
+  throw new Error('Could not establish connection. Receiving end does not exist.');
+};
+
+test('연결된 패널이 응답하지 않으면 안내한다 (옛 주소로 다시 열지 않는다)', async (t) => {
+  const h = await connected(t);
+  const asked = [];
+  h.page.respond = async (msg, opts) => {
+    asked.push({ type: msg.type, cfg: JSON.stringify(msg.cfg), frameId: opts.frameId });
+    return gone();
+  };
+  h.page.iframe.load();
+  await sleep(HELLO_MS * 3);
+  assert.deepEqual(asked, [{ type: 'mla:loggedOut', cfg: '{"loggedOut":{}}', frameId: 7 }]);
+  assert.equal(panelOf(h).frameId, null);
+  assert.deepEqual(guidance(h), [
+    { id: 'chatgpt', login: 'needs-login' },
+    { id: 'chatgpt', error: BLOCKED_KO },
+  ]);
+  assert.ok(!h.sent.some((m) => m.loading === true), '다시 열면 안내가 지워진다');
+});
+
+test('응답하면 그대로 둔다', async (t) => {
+  const h = await connected(t);
+  h.page.iframe.load();
+  await sleep(HELLO_MS * 2);
+  assert.equal(panelOf(h).frameId, 7);
+  assert.ok(!h.sent.some((m) => m.login !== undefined || m.error !== undefined));
+});
+
+/** 확인 요청이 나간 채 답이 없는 상태를 만든다 → 거절시키는 함수 */
+async function checking(h) {
+  let reject;
+  h.page.respond = () => new Promise((_, r) => (reject = r));
+  h.page.iframe.load();
+  await sleep(LOGIN_MS * 3);
+  assert.equal(typeof reject, 'function', '확인 요청이 나가야 한다');
+  h.page.respond = async () => false;
+  return () => reject(new Error('gone'));
+}
+
+test('확인 중 navigate하면 옛 결과를 버린다', async (t) => {
+  const h = await connected(t);
+  const fail = await checking(h);
+  await h.X.navigate('chatgpt', 'https://chatgpt.com/');
+  fail();
+  await sleep(LOGIN_MS);
+  assert.deepEqual(guidance(h), []);
+});
+
+test('확인 중 새 hello가 오면 옛 결과를 버린다', async (t) => {
+  const h = await connected(t);
+  const fail = await checking(h);
+  h.hello(7); // 같은 iframe 안의 새 문서는 frameId가 같다
+  fail();
+  await sleep(LOGIN_MS * 3);
+  assert.equal(panelOf(h).frameId, 7);
+  assert.deepEqual(guidance(h), []);
+});
+
+test('확인 중 load가 다시 일어나거나 패널이 닫히면 옛 결과를 버린다', async (t) => {
+  const h = await connected(t);
+  let fail = await checking(h);
+  h.page.iframe.load();
+  fail();
+  await sleep(LOGIN_MS * 3);
+  assert.equal(panelOf(h).frameId, 7);
+  assert.deepEqual(guidance(h), []);
+  fail = await checking(h);
+  h.X.closePanel('chatgpt');
+  fail();
+  await sleep(LOGIN_MS);
+  assert.deepEqual(guidance(h), []);
+});
+
+test('두 언어에 문구가 있다', () => {
+  assert.equal(i18n.strings.ko['ext.host.blockedInPanel'], BLOCKED_KO);
+  assert.equal(i18n.strings.en['ext.host.blockedInPanel'], 'This page can\'t open inside the panel — use "Login tab" to sign in (press ↻ to go back)');
 });

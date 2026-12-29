@@ -55,11 +55,14 @@
     // 답변 복사 버튼·음성 입력이 iframe 안에서도 동작하도록 권한을 넘긴다 (마이크는 쓸 때 크롬이 따로 묻는다).
     // 클립보드 읽기는 넘기지 않는다 — Ctrl+V 붙여넣기는 이 권한 없이도 된다.
     iframe.allow = 'clipboard-write; microphone';
-    const p = { iframe, frameId: null, origin: null, url: svc.url, retried: false, helloTimer: null, loginTimer: null, loginArmedUntil: 0, loadedAt: 0, autoAt: 0, cookieTimer: null };
+    const p = { iframe, frameId: null, origin: null, url: svc.url, retried: false, helloTimer: null, loginTimer: null, loginArmedUntil: 0, loadedAt: 0, autoAt: 0, cookieTimer: null, checkTimer: null, checkSeq: 0 };
     iframe.addEventListener('load', () => {
       X.sendPanel(svc.id, { loading: false });
       // content.js가 연결되지 않으면 사이트가 iframe을 막았거나 로그인 화면(다른 도메인)으로 넘어간 것이다.
       clearTimeout(p.helloTimer);
+      cancelFrameCheck(p);
+      // 이미 연결됐던 패널: 패널 안에서 막힌 로그인 화면으로 넘어갔을 수 있다 (frameId는 같은 값으로 남는다).
+      if (p.frameId !== null) return scheduleFrameCheck(svc.id, p);
       p.helloTimer = setTimeout(() => {
         if (p.frameId !== null) return;
         // 사이트의 서비스 워커가 그사이 다시 생겨 막혔을 수 있다. 한 번은 지우고 다시 열어 본다.
@@ -93,6 +96,7 @@
   async function navigate(id, url) {
     const p = X.panels.get(id);
     if (!p) return;
+    cancelFrameCheck(p);
     p.frameId = null; // 새 페이지의 content.js가 다시 연결한다
     p.url = url;
     p.loadedAt = Date.now();
@@ -106,6 +110,7 @@
     clearTimeout(p.helloTimer);
     clearTimeout(p.loginTimer);
     clearTimeout(p.cookieTimer);
+    cancelFrameCheck(p);
     p.iframe.remove();
     X.panels.delete(id);
     X.barIds.delete(id);
@@ -136,6 +141,29 @@
         // 동의 화면은 사용자가 누르면 주소가 바뀌지 않고 사라질 수 있다. 떠 있는 동안 잠깐씩 다시 본다.
         if (consent && X.panels.get(id) === p) p.loginTimer = setTimeout(() => scheduleLoginCheck(id), CONSENT_RECHECK_MS);
       } catch {}
+    }, X.LOGIN_CHECK_MS);
+  }
+
+  // ---------- 패널 안에서 열 수 없는 화면 (v0.46.1) ----------
+  // 연결된 패널이 다시 load되면 잠시 뒤 content.js에 말을 걸어 본다. 답이 없으면 크롬이 막은 화면(로그인 도메인 등)이다.
+  /** 걸어 둔 확인을 버린다 (이미 요청을 보낸 뒤라면 그 결과를 무시한다). */
+  function cancelFrameCheck(p) {
+    clearTimeout(p.checkTimer);
+    p.checkSeq++;
+  }
+
+  function scheduleFrameCheck(id, p) {
+    const seq = p.checkSeq;
+    p.checkTimer = setTimeout(async () => {
+      try {
+        await callFrame(id, { type: 'mla:loggedOut', cfg: { loggedOut: {} } });
+      } catch {
+        if (seq !== p.checkSeq) return; // 그사이 load · navigate · 닫기 · 새 hello가 있었다
+        p.frameId = null;
+        clearTimeout(p.loginTimer); // 남은 로그인 확인이 안내를 덮지 않게
+        X.sendPanel(id, { login: 'needs-login' });
+        X.sendPanel(id, { error: MLA.i18n.t('ext.host.blockedInPanel') });
+      }
     }, X.LOGIN_CHECK_MS);
   }
 
@@ -214,6 +242,7 @@
       p.url = url;
       p.retried = false;
       clearTimeout(p.helloTimer);
+      cancelFrameCheck(p);
       X.sendPanel(svc.id, { url, loading: false });
       scheduleLoginCheck(svc.id);
     } else if (msg.type === 'mla:nav' && p.frameId === sender.frameId) {
