@@ -63,7 +63,7 @@
 
 **Chrome extension**
 
-- From the Chrome Web Store: *(link will be added after review)*
+- From the [Chrome Web Store](https://chromewebstore.google.com/detail/multitude-llm/hbcmngnjbheghjbcpfhlbjmdmpfmchel)
 - Or load it yourself: download this repository (**Code → Download ZIP**) → open `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → choose the `extension` folder.
 - Pin **Multitude LLM** in the toolbar and click it to open the app tab. For services that are not signed in, click **Login tab** in the panel header and sign in — the panel reconnects by itself.
 - Side panel: `Alt+Shift+S`.

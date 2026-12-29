@@ -108,7 +108,7 @@ flowchart LR
 
 **Windows 앱** — [Releases](https://github.com/dyj02056/multitude_llm_ai/releases)의 `MultitudeLLM-Setup-<버전>.exe`를 실행합니다. 코드 서명이 없어 SmartScreen 경고가 뜨면 "추가 정보 → 실행". v0.20.0부터는 새 버전이 나오면 앱이 알려 주고, 설정 › 업데이트에서 받아 설치합니다.
 
-**크롬 확장**
+**크롬 확장** — [크롬 웹 스토어](https://chromewebstore.google.com/detail/multitude-llm/hbcmngnjbheghjbcpfhlbjmdmpfmchel)에서 설치합니다. 직접 추가하려면 1~2번을 따라 하세요.
 
 1. 이 저장소를 받습니다 (`git clone` 또는 **Code → Download ZIP**).
 2. `chrome://extensions` → 오른쪽 위 **개발자 모드** 켜기 → **압축해제된 확장 프로그램을 로드합니다** → `extension` 폴더 선택.

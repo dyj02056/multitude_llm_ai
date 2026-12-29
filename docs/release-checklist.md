@@ -271,7 +271,7 @@ v0.24.0에서 기록 저장 모양이 `history.json` 하나에서 `history/index
 
 ## 12. 올리기
 
-- ☐ `docs/release-notes/v<버전>.md` · `docs/changelog.md` · README "최근 변경"(5줄) · 배지 · (개발 메모는 릴리스 노트의 "개발" 절)
+- ☐ `docs/release-notes/v<버전>.md` · `docs/changelog.md` · README "최근 변경" · 배지 · (개발 메모는 릴리스 노트의 "개발" 절)
 - ☐ 위에서 못 한 항목을 릴리스 노트 "알아 둘 것"에 적음
 - ☐ `git tag v<버전>` → 푸시 → GitHub Actions가 설치 파일 · `latest.yml` · 확장 zip을 올림 → Releases에서 파일 3종 확인
 - ☐ 올린 설치 파일을 깨끗한 PC(또는 다른 Windows 계정)에 깔아 켜 봄 (SmartScreen 경고 → "추가 정보" → "실행")
