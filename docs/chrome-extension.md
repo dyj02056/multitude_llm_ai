@@ -4,7 +4,9 @@
 
 ## 크롬 확장 프로그램
 
-스토어에 올리지 않은 상태라 **압축해제된 확장 프로그램**으로 직접 추가합니다.
+[크롬 웹 스토어의 Multitude LLM](https://chromewebstore.google.com/detail/multitude-llm/hbcmngnjbheghjbcpfhlbjmdmpfmchel)에서 **Chrome에 추가**를 눌러 설치합니다.
+
+개발용(저장소의 코드를 바로 써 볼 때)으로는 **압축해제된 확장 프로그램**으로 직접 추가합니다.
 
 1. 이 저장소를 받습니다 (`git clone` 또는 GitHub의 **Code → Download ZIP** 후 압축 풀기).
 2. 크롬 주소창에 `chrome://extensions`를 엽니다.
