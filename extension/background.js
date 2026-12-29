@@ -169,7 +169,9 @@ const owners = new Map(); // tabId -> 지금 주인인 앱 화면 번호
 const SIDE_TAB = -1; // 사이드 패널 iframe 요청의 탭 번호 (어느 탭 소속도 아님)
 const SIDE_RULE_ID = 999999999; // 사이드 패널 iframe 규칙 번호 (탭 번호 · WebSocket 규칙 번호와 겹치지 않게)
 const sidePages = new Set(); // 열려 있는 사이드 패널 화면 번호 (창마다 하나씩)
-const WS_RULE_BASE = 1000000000; // WebSocket 쿠키 규칙 번호 = 이 값 이상에서 비어 있는 번호 (iframe 규칙 번호 = 탭 번호와 겹치지 않게)
+// WebSocket 쿠키 규칙 번호는 이 값 이상에서 비어 있는 번호를 쓴다. 탭 번호(= iframe 규칙 번호)도 이 값을 넘을 수 있어서,
+// 번호 범위로는 WebSocket 규칙을 가려낼 수 없고 규칙 종류(resourceTypes)로 구분한다.
+const WS_RULE_BASE = 1000000000;
 // 규칙 번호는 메모리에 따로 두지 않고, 걸 때마다 크롬에 남아 있는 세션 규칙을 읽어서 고른다.
 // (백그라운드가 잠들었다 깨면 메모리는 비지만 세션 규칙은 남아 있어서, 순번을 메모리에 두면 번호가 겹치거나 옛 규칙이 남는다)
 let queue = Promise.resolve();
@@ -219,7 +221,7 @@ function freeWsRuleIds(usedIds, n) {
 globalThis.freeWsRuleIds = freeWsRuleIds; // 테스트용
 
 /** 그 탭(또는 사이드 패널)의 WebSocket 쿠키 규칙 번호들 */
-const wsRuleIdsOf = (rules, tabId) => rules.filter((r) => r.id >= WS_RULE_BASE && r.condition?.tabIds?.[0] === tabId).map((r) => r.id);
+const wsRuleIdsOf = (rules, tabId) => rules.filter((r) => r.condition?.resourceTypes?.[0] === 'websocket' && r.condition?.tabIds?.[0] === tabId).map((r) => r.id);
 
 async function syncWsCookies(tabId) {
   const addRules = [];

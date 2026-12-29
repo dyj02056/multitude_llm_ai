@@ -78,6 +78,26 @@ test('WebSocket 규칙: 백그라운드가 다시 깨어나 남아 있던 세션
   assert.equal(bg.rules().length, 1);
 });
 
+test('탭 번호가 10억 이상이어도 iframe 허용 규칙이 남는다', async () => {
+  const A = 1784610954, B = 1784610999;
+  const bg = loadBackground({ cookies: [{ name: 'sid', value: 'x' }], appTabs: [A, B] });
+  for (const id of [A, B]) {
+    const port = bg.connect('mla-app', { url: 'chrome-extension://extid/app.html', tab: { id } });
+    port.msg.forEach((fn) => fn({ type: 'hello', pageId: `P${id}` }));
+  }
+  await settle();
+  const frames = () => bg.rules().filter((r) => r.condition.resourceTypes[0] === 'sub_frame').map((r) => r.id);
+  assert.deepEqual(frames(), [A, B]);
+  const total = bg.rules().length;
+  await bg.ctx.syncWsCookies(A); // 로그인으로 쿠키가 바뀐 상황
+  assert.deepEqual(frames(), [A, B]);
+  assert.equal(bg.rules().length, total); // 쿠키 규칙이 쌓이지 않음
+  bg.closeTab(A);
+  await settle();
+  assert.deepEqual(frames(), [B]);
+  assert.ok(bg.rules().every((r) => r.condition.tabIds[0] === B));
+});
+
 test('확장 화면 CSP: 로컬 LLM 서버(localhost · 127.0.0.1, 포트 아무거나)로 연결을 허용한다', () => {
   const html = fs.readFileSync(path.join(ext, 'app.html'), 'utf8');
   const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
