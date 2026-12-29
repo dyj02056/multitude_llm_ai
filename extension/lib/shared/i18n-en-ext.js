@@ -94,7 +94,7 @@
   'ext.side.maxModels': 'The side panel can show up to {n} models',
   'ext.host.localOff': 'The local LLM is off (Settings › Local LLM)',
   'ext.host.notLinked': 'Not connected to the page — sign in from "Login tab"; the panel reconnects by itself (or press ↻)',
-  'ext.host.blockedInPanel': 'This page can\'t open inside the panel — use "Login tab" to sign in (press ↻ to go back)',
+  'ext.host.blockedInPanel': 'Sign in from "Login tab" — this page can\'t open inside the panel (press ↻ to go back)',
   'ext.host.sigFailed': 'Signature check failed',
   'ext.host.badFormat': 'The format is not valid',
   'ext.host.timeout': 'Timed out',

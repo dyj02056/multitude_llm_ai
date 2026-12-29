@@ -124,7 +124,7 @@ test('새 안내 글: 두 언어 모두 있고, "↻를 누르세요" 안내는 
 const LOGIN_MS = 10;
 const HELLO_MS = 60;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const BLOCKED_KO = '이 화면은 패널 안에서 열 수 없습니다 — 로그인하려면 "로그인 탭"을 누르세요 (돌아가려면 ↻)';
+const BLOCKED_KO = '"로그인 탭"에서 로그인하세요 — 이 화면은 패널 안에서 열 수 없습니다 (돌아가려면 ↻)';
 
 function loadPanels(t) {
   const sent = [];
@@ -213,8 +213,14 @@ test('연결된 패널이 응답하지 않으면 안내한다 (옛 주소로 다
 
 test('응답하면 그대로 둔다', async (t) => {
   const h = await connected(t);
+  const asked = [];
+  h.page.respond = async (msg) => {
+    asked.push(msg.type);
+    return false;
+  };
   h.page.iframe.load();
   await sleep(HELLO_MS * 2);
+  assert.deepEqual(asked, ['mla:loggedOut']);
   assert.equal(panelOf(h).frameId, 7);
   assert.ok(!h.sent.some((m) => m.login !== undefined || m.error !== undefined));
 });
@@ -264,7 +270,13 @@ test('확인 중 load가 다시 일어나거나 패널이 닫히면 옛 결과�
   assert.deepEqual(guidance(h), []);
 });
 
+test('화면: 머리줄에서 잘린 오류 글은 마우스를 올리면 전부 보이고, 주소가 다시 오면 지운다', () => {
+  const src = read('src/renderer/renderer.js');
+  assert.match(src, /p\.url\.textContent = url;\s+p\.url\.title = '';/);
+  assert.match(src, /p\.url\.textContent = p\.url\.title = t\('ui\.panel\.error', \{ error \}\);/);
+});
+
 test('두 언어에 문구가 있다', () => {
   assert.equal(i18n.strings.ko['ext.host.blockedInPanel'], BLOCKED_KO);
-  assert.equal(i18n.strings.en['ext.host.blockedInPanel'], 'This page can\'t open inside the panel — use "Login tab" to sign in (press ↻ to go back)');
+  assert.equal(i18n.strings.en['ext.host.blockedInPanel'], 'Sign in from "Login tab" — this page can\'t open inside the panel (press ↻ to go back)');
 });

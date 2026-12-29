@@ -95,7 +95,7 @@
   'ext.side.maxModels': '사이드탭에는 최대 {n}개까지 띄울 수 있습니다',
   'ext.host.localOff': '로컬 LLM이 꺼져 있습니다 (설정 › 로컬 LLM)',
   'ext.host.notLinked': '페이지와 연결되지 않았습니다 — "로그인 탭"에서 로그인하면 저절로 다시 연결됩니다 (또는 ↻)',
-  'ext.host.blockedInPanel': '이 화면은 패널 안에서 열 수 없습니다 — 로그인하려면 "로그인 탭"을 누르세요 (돌아가려면 ↻)',
+  'ext.host.blockedInPanel': '"로그인 탭"에서 로그인하세요 — 이 화면은 패널 안에서 열 수 없습니다 (돌아가려면 ↻)',
   'ext.host.sigFailed': '서명 확인 실패',
   'ext.host.badFormat': '형식이 올바르지 않습니다',
   'ext.host.timeout': '시간 초과',

@@ -778,6 +778,7 @@ host.on('panel:status', ({ id, loading, url, error, login, send, answer, chars, 
   if (loading !== undefined) p.dot.classList.toggle('loading', loading);
   if (url) {
     p.url.textContent = url;
+    p.url.title = '';
     window.onPanelUrl?.(id, url); // 프로젝트 모드: 지난번 대화를 다시 열면 그 작업을 되살린다 (v0.28.0)
     if (!error) p.dot.classList.remove('error'); // 다시 열려서 연결되면 오류 표시를 지운다
   }
@@ -809,7 +810,7 @@ host.on('panel:status', ({ id, loading, url, error, login, send, answer, chars, 
     return;
   }
   if (error) {
-    p.url.textContent = t('ui.panel.error', { error });
+    p.url.textContent = p.url.title = t('ui.panel.error', { error }); // 머리줄에서 잘려도 마우스를 올리면 전부 보인다
     p.dot.classList.add('error');
   }
   if (login) {
